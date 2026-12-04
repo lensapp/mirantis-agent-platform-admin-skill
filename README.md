@@ -86,8 +86,10 @@ and do its project-scoped work. Drop the bundle into the sandbox's skills dir â€
 the catalog hot-reloads on the next turn (no restart):
 
 - **Via the agent (recommended):** ask the running agent over its own chat to
-  install the skill into `/data/skills/mirantis-agent-platform-admin/` from this
-  repo, or seed the `/data` volume before launch. (The platform `shell_*` tools
+  install the skill into its skills dir from this repo
+  (`~/.prism/skills/mirantis-agent-platform-admin/` with the volume at
+  `/home/node`, `/data/skills/â€¦` on an older `/data` volume), or seed the volume
+  before launch. (The platform `shell_*` tools
   run in a fresh sandbox as the caller, not inside the agent's container, so
   they can't write there.)
 - **Or** point `PRISM_SKILLS_DIR` at a pre-seeded mount.
