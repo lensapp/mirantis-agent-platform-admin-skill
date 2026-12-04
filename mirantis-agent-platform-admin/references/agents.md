@@ -266,11 +266,10 @@ data in `/data` and starts with an empty database on a `/home/node` volume.
   as the web UI template does. The agent's files, dotfiles and installed tools
   then persist, and Prism keeps its own data (`agent.db`, skills, plugins, media)
   in `~/.prism`. Prism's `start.sh` picks the data dir: `$PRISM_DATA_DIR` if set,
-  else `/data` when `/data` is a mount, else `$HOME/.prism`. An older sandbox
-  with its volume at `/data` keeps working that way, but nothing in its HOME
-  persists. Prism sandboxes that follow `:latest` with automatic image updates
-  were moved from `/data` to `/home/node` at an image update: the same volume at
-  a new path, and Prism moved its own files into `~/.prism` on that boot. Paths
+  else `/data` when `/data` is a mount, else `$HOME/.prism`. Prism sandboxes
+  that follow `:latest` with automatic image updates were moved from `/data`
+  to `/home/node` at an image update: the same volume at a new path, and Prism
+  moved its own files into `~/.prism` on that boot. Paths
   the agent saved under `/data/` (soul, memories, heartbeat, tasks, scripts)
   need updating after such a move.
 - **Identity (first boot only — ignored on restarts of a reused volume):**
