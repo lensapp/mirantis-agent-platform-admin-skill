@@ -252,14 +252,28 @@ Semantics that bite:
   running process).
 
 ## Prism launch env (set in `create_sandbox` `env`)
-The container is one agent = one `AGENT_ID` = one `/data` SQLite DB = one LLM
-provider. Image `ghcr.io/lensapp/prism-agent:latest`, command `exec ./start.sh`,
-`/data` volume, chat port `3003`, and `imageUpdate: {auto: true}` so it picks up
+The container is one agent = one `AGENT_ID` = one SQLite DB (`agent.db` in its
+data dir) = one LLM provider. Image `ghcr.io/mirantis/prism:latest`, command
+`exec ./start.sh`, a volume at `/home/node`, chat port `3003`, and `imageUpdate: {auto: true}` so it picks up
 new `:latest` releases while idle (the web UI template does this; it replaced
 `EXIT_ON_UPDATE`, and existing Prism sandboxes with `EXIT_ON_UPDATE=1` were
-switched over on upgrade).
+switched over on upgrade). The image used to be `ghcr.io/lensapp/prism-agent:latest`;
+its last build is from 2026-11-18, and releases now ship as `ghcr.io/mirantis/prism:latest`.
+Pair the `/home/node` volume with the current image: an older build looks for its
+data in `/data` and starts with an empty database on a `/home/node` volume.
 
-- **Identity (first boot only — ignored on restarts of a reused `/data`):**
+- **Volume and data dir:** mount the volume at `/home/node`, the agent's HOME,
+  as the web UI template does. The agent's files, dotfiles and installed tools
+  then persist, and Prism keeps its own data (`agent.db`, skills, plugins, media)
+  in `~/.prism`. Prism's `start.sh` picks the data dir: `$PRISM_DATA_DIR` if set,
+  else `/data` when `/data` is a mount, else `$HOME/.prism`. An older sandbox
+  with its volume at `/data` keeps working that way, but nothing in its HOME
+  persists. Prism sandboxes that follow `:latest` with automatic image updates
+  were moved from `/data` to `/home/node` at an image update: the same volume at
+  a new path, and Prism moved its own files into `~/.prism` on that boot. Paths
+  the agent saved under `/data/` (soul, memories, heartbeat, tasks, scripts)
+  need updating after such a move.
+- **Identity (first boot only — ignored on restarts of a reused volume):**
   `AGENT_ID`, `AGENT_NAME` (default `Prism`), `TEAM_NAME`.
 - **Provider:** `LLM_PROVIDER` = `bedrock` (default), `azure`,
   `bedrock-mantle`, `openai`, or `openrouter`. **A typo does not throw — it
@@ -320,12 +334,13 @@ Capabilities to know when configuring an agent:
   tokens) — full runbook in `playbooks.md` playbook 7.
 
 ## Seeding a skill (e.g. this one) into a spawned agent — no code, no rebuild
-Skills load from `<DATA>/skills` (=`/data/skills`) and hot-reload on directory
+Skills load from `<DATA>/skills` (`~/.prism/skills` with the volume at
+`/home/node`, `/data/skills` on an older `/data` volume) and hot-reload on directory
 mtime. Get `mirantis-agent-platform-admin/SKILL.md` (+ `references/`) there one
 of two ways:
-- **Pre-seed** the `/data` volume at create time (you own the volume then).
+- **Pre-seed** the volume at create time (you own the volume then).
 - **Ask the agent to install it itself** — the reliable runtime path. No platform
-  tool writes into another agent's container, so you can't write *its* `/data`
+  tool writes into another agent's container, so you can't write into *its* volume
   over MCP. Instead talk to the agent over its chat and ask it to install the skill from its repo link, e.g.
   `https://github.com/lensapp/mirantis-agent-platform-admin-skill` (via `npx skills add <source> --copy`
   or a `git clone`/curl into `$PRISM_DATA_DIR/skills`). Add the egress its install
